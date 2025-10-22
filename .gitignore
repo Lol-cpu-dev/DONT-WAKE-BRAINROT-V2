@@ -1,0 +1,158 @@
+--[[
+	WARNING: Heads up! This script has not been verified by ScriptBlox. Use at your own risk!
+]]
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Variable to store marked location
+local savedPosition = nil
+
+-- Create GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TeleportHub"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- Main Frame
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 400, 0, 240)
+mainFrame.Position = UDim2.new(0.5, -200, 0.5, -120)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.BackgroundTransparency = 0.05
+mainFrame.Active = true
+mainFrame.Draggable = true -- Allow dragging
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 25)
+corner.Parent = mainFrame
+
+-- Shadow
+local shadow = Instance.new("ImageLabel")
+shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+shadow.Position = UDim2.new(0.5, 0, 0.5, 4)
+shadow.Size = UDim2.new(1, 25, 1, 25)
+shadow.BackgroundTransparency = 1
+shadow.Image = "rbxassetid://1316045217"
+shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+shadow.ImageTransparency = 0.7
+shadow.ScaleType = Enum.ScaleType.Slice
+shadow.SliceCenter = Rect.new(10, 10, 118, 118)
+shadow.Parent = mainFrame
+
+-- Title Bar (drag area)
+local titleBar = Instance.new("TextLabel")
+titleBar.Size = UDim2.new(1, 0, 0, 45)
+titleBar.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+titleBar.Text = "📍 TELEPORT HUB"
+titleBar.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleBar.Font = Enum.Font.GothamBlack
+titleBar.TextSize = 22
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 25)
+titleCorner.Parent = titleBar
+
+-- Button container
+local buttonContainer = Instance.new("Frame")
+buttonContainer.Size = UDim2.new(1, 0, 1, -60)
+buttonContainer.Position = UDim2.new(0, 0, 0, 55)
+buttonContainer.BackgroundTransparency = 1
+buttonContainer.Parent = mainFrame
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 12)
+layout.FillDirection = Enum.FillDirection.Vertical
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.VerticalAlignment = Enum.VerticalAlignment.Center
+layout.Parent = buttonContainer
+
+-- Function to create stylish button
+local function createButton(text, color)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(0.8, 0, 0, 55)
+	button.BackgroundColor3 = color
+	button.Text = text
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+	button.Font = Enum.Font.GothamBold
+	button.TextSize = 20
+	button.AutoButtonColor = false
+	button.Parent = buttonContainer
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = button
+
+	local shadow = Instance.new("ImageLabel")
+	shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+	shadow.Position = UDim2.new(0.5, 0, 0.5, 3)
+	shadow.Size = UDim2.new(1, 10, 1, 10)
+	shadow.BackgroundTransparency = 1
+	shadow.Image = "rbxassetid://1316045217"
+	shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+	shadow.ImageTransparency = 0.6
+	shadow.ScaleType = Enum.ScaleType.Slice
+	shadow.SliceCenter = Rect.new(10, 10, 118, 118)
+	shadow.Parent = button
+
+	-- Hover animation
+	button.MouseEnter:Connect(function()
+		TweenService:Create(button, TweenInfo.new(0.2), {
+			BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.15)
+		}):Play()
+	end)
+	button.MouseLeave:Connect(function()
+		TweenService:Create(button, TweenInfo.new(0.2), {
+			BackgroundColor3 = color
+		}):Play()
+	end)
+
+	return button
+end
+
+-- Create buttons
+local markButton = createButton("📌 Mark Location", Color3.fromRGB(70, 130, 180))
+local tpButton = createButton("⚡ Teleport to Location", Color3.fromRGB(100, 200, 120))
+
+-- Function: mark location
+markButton.MouseButton1Click:Connect(function()
+	local char = player.Character or player.CharacterAdded:Wait()
+	local root = char:WaitForChild("HumanoidRootPart")
+	savedPosition = root.CFrame
+
+	titleBar.Text = "✅ Location Marked!"
+	TweenService:Create(titleBar, TweenInfo.new(0.3), {TextColor3 = Color3.fromRGB(120, 255, 120)}):Play()
+	task.wait(1)
+	titleBar.Text = "📍 TELEPORT HUB"
+	TweenService:Create(titleBar, TweenInfo.new(0.3), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+end)
+
+-- Function: teleport to marked location
+tpButton.MouseButton1Click:Connect(function()
+	if not savedPosition then
+		titleBar.Text = "❌ No location marked!"
+		TweenService:Create(titleBar, TweenInfo.new(0.3), {TextColor3 = Color3.fromRGB(255, 100, 100)}):Play()
+		task.wait(1)
+		titleBar.Text = "📍 TELEPORT HUB"
+		TweenService:Create(titleBar, TweenInfo.new(0.3), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
+		return
+	end
+
+	local char = player.Character or player.CharacterAdded:Wait()
+	local root = char:WaitForChild("HumanoidRootPart")
+
+	root.CFrame = savedPosition + Vector3.new(0, 3, 0)
+
+	TweenService:Create(mainFrame, TweenInfo.new(0.15), {
+		BackgroundColor3 = Color3.fromRGB(15, 15, 25)
+	}):Play()
+	task.wait(0.1)
+	TweenService:Create(mainFrame, TweenInfo.new(0.15), {
+		BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+	}):Play()
+end)
